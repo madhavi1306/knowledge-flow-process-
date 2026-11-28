@@ -1,0 +1,12 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local storage and runtime databases
+storage/
+*.log
+
+# Dependencies and build outputs
+node_modules/
+dist/
