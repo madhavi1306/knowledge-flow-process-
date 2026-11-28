@@ -37,6 +37,8 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import DocumentChatDrawer from '../components/DocumentChatDrawer.jsx'
 import MermaidDiagram from '../components/MermaidDiagram.jsx'
+import TopicConceptVisual from '../components/TopicConceptVisual.jsx'
+import TopicConnectionFlow from '../components/TopicConnectionFlow.jsx'
 import { apiRequest } from '../services/api.js'
 import {
   SUPPORTED_LANGUAGES,
@@ -45,50 +47,32 @@ import {
   t,
 } from '../services/i18n.js'
 
-function getTopicDiagram(material) {
-  if (material?.diagram && material.diagram.trim().startsWith('graph')) {
-    return material.diagram
-  }
-
+function getTopicDiagram(material, prevName = null, nextName = null) {
   const title = (material?.topicTitle || 'Core Topic').replace(/["\[\]\(\)\{\}\<\>]/g, ' ')
   const chapter = (material?.chapterTitle || 'Chapter').replace(/["\[\]\(\)\{\}\<\>]/g, ' ')
-  const points = (material?.importantPoints || []).slice(0, 3).map((p) => p.replace(/["\[\]\(\)\{\}\<\>]/g, ' ').slice(0, 42))
-  const steps = (material?.stepByStepExplanation || []).slice(0, 3).map((s) => s.replace(/["\[\]\(\)\{\}\<\>]/g, ' ').slice(0, 42))
-  const related = (material?.relatedConcepts || []).slice(0, 2).map((r) => r.replace(/["\[\]\(\)\{\}\<\>]/g, ' ').slice(0, 38))
+  const prev = (prevName || `${chapter} Foundation`).replace(/["\[\]\(\)\{\}\<\>]/g, ' ').slice(0, 30)
+  const next = (nextName || 'Next Applied Chapter').replace(/["\[\]\(\)\{\}\<\>]/g, ' ').slice(0, 30)
+  const steps = (material?.stepByStepExplanation || []).slice(0, 2).map((s) => s.replace(/["\[\]\(\)\{\}\<\>]/g, ' ').slice(0, 32))
 
-  let chart = 'graph TD\n'
-  chart += `  Chapter["📘 ${chapter}"] --> Topic["🎯 ${title}"]\n`
-
+  let chart = 'graph LR\n'
+  chart += `  Prev["⏮️ Prerequisite<br/><b>${prev}</b>"] -->|builds into| Current["🎯 THIS TOPIC<br/><b>${title}</b>"]\n`
   if (steps.length >= 2) {
-    chart += `  Topic --> S1["1. ${steps[0]}"]\n`
-    chart += `  S1 --> S2["2. ${steps[1]}"]\n`
-    if (steps[2]) {
-      chart += `  S2 --> S3["3. ${steps[2]}"]\n`
-      chart += `  S3 --> Result["✅ Mastery & Applied Retention"]\n`
-    } else {
-      chart += `  S2 --> Result["✅ Mastery & Applied Retention"]\n`
-    }
-  } else if (points.length >= 2) {
-    chart += `  Topic --> P1["💡 ${points[0]}"]\n`
-    chart += `  Topic --> P2["🔑 ${points[1]}"]\n`
-    chart += `  P1 --> Result["✅ Practical Outcome"]\n`
-    chart += `  P2 --> Result\n`
+    chart += `  Current --> Step1["1. How It Starts<br/>${steps[0]}"]\n`
+    chart += `  Step1 --> Step2["2. How It Works<br/>${steps[1]}"]\n`
+    chart += `  Step2 --> Output["3. Result<br/>Mastery & Applied Skills"]\n`
+    chart += `  Output -->|unlocks next| Next["⏭️ What You Learn Next<br/><b>${next}</b>"]\n`
   } else {
-    chart += `  Topic --> Def["Core Rules & Definitions"]\n`
-    chart += `  Def --> Process["Analytical Process"]\n`
-    chart += `  Process --> Result["Applied Problem Solving"]\n`
+    chart += `  Current --> Step1["1. Understand Input & Goal"]\n`
+    chart += `  Step1 --> Step2["2. Apply Core Rules"]\n`
+    chart += `  Step2 --> Output["3. Verified Outcome"]\n`
+    chart += `  Output -->|unlocks next| Next["⏭️ What You Learn Next<br/><b>${next}</b>"]\n`
   }
 
-  if (related.length > 0) {
-    related.forEach((rel, idx) => {
-      chart += `  Result -.->|connects to| Rel${idx}["🔗 ${rel}"]\n`
-    })
-  }
-
-  chart += '\n  %% Styling\n'
-  chart += '  style Chapter fill:#f8fafc,stroke:#94a3b8,stroke-width:1.5px,color:#334155\n'
-  chart += '  style Topic fill:#eff6ff,stroke:#3b82f6,stroke-width:2.5px,color:#1e40af\n'
-  chart += '  style Result fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#065f46\n'
+  chart += '\n  %% Simple High-Contrast Styling\n'
+  chart += '  style Prev fill:#f8fafc,stroke:#94a3b8,stroke-width:1.5px,color:#334155\n'
+  chart += '  style Current fill:#eff6ff,stroke:#2563eb,stroke-width:3px,color:#1e40af\n'
+  chart += '  style Output fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#065f46\n'
+  chart += '  style Next fill:#f0fdf4,stroke:#16a34a,stroke-width:2px,color:#14532d\n'
 
   return chart
 }
@@ -754,6 +738,26 @@ export default function DocumentLearningWorkspacePage() {
                 </div>
               </div>
 
+              {/* Simple Topic Connection Flow & Roadmap */}
+              <TopicConnectionFlow
+                material={activeMaterial}
+                prevTopic={prevTopic}
+                nextTopic={nextTopic}
+                chapterTitle={activeMaterial.chapterTitle}
+                onSelectTopic={handleSelectTopic}
+              />
+
+              {/* Thematic CSS-Styled Visual Concept & Architecture Blueprint */}
+              {(viewMode === 'focused' || viewMode === 'diagram' || viewMode === 'all') && (
+                <TopicConceptVisual
+                  topicTitle={activeMaterial.topicTitle}
+                  chapterTitle={activeMaterial.chapterTitle}
+                  documentName={workspace?.document?.fileName || ''}
+                  keyPoints={activeMaterial.importantPoints || []}
+                  stepByStep={activeMaterial.stepByStepExplanation || []}
+                />
+              )}
+
               {/* 2. Easy Explanation (Plain English for Students) */}
               {(viewMode === 'focused' || viewMode === 'all') && (
                 <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm space-y-3">
@@ -785,7 +789,7 @@ export default function DocumentLearningWorkspacePage() {
 
                   <div className="p-4 bg-surface-muted/40 rounded-xl border border-border/80 flex items-center justify-center overflow-x-auto min-h-[220px]">
                     <MermaidDiagram
-                      chart={getTopicDiagram(activeMaterial)}
+                      chart={getTopicDiagram(activeMaterial, prevTopic?.name, nextTopic?.name)}
                       glossary={getTopicGlossary(activeMaterial)}
                       id={`topic-diagram-${activeMaterial.topicId || 'active'}`}
                     />
@@ -1148,6 +1152,24 @@ export default function DocumentLearningWorkspacePage() {
                   </div>
                 </div>
 
+                {/* Simple Topic Connection Flow & Roadmap */}
+                <TopicConnectionFlow
+                  material={activeMaterial}
+                  prevTopic={prevTopic}
+                  nextTopic={nextTopic}
+                  chapterTitle={activeMaterial.chapterTitle}
+                  onSelectTopic={handleNavigateExtraTopic}
+                />
+
+                {/* Thematic CSS-Styled Visual Concept & Architecture Blueprint */}
+                <TopicConceptVisual
+                  topicTitle={activeMaterial.topicTitle}
+                  chapterTitle={activeMaterial.chapterTitle}
+                  documentName={workspace?.document?.fileName || ''}
+                  keyPoints={activeMaterial.importantPoints || []}
+                  stepByStep={activeMaterial.stepByStepExplanation || []}
+                />
+
                 {/* 2. Easy Plain-English Explanation */}
                 <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
                   <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
@@ -1176,7 +1198,7 @@ export default function DocumentLearningWorkspacePage() {
                   </div>
                   <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 flex items-center justify-center overflow-x-auto min-h-[240px]">
                     <MermaidDiagram
-                      chart={getTopicDiagram(activeMaterial)}
+                      chart={getTopicDiagram(activeMaterial, prevTopic?.name, nextTopic?.name)}
                       glossary={getTopicGlossary(activeMaterial)}
                       id={`extra-topic-diagram-${activeMaterial.topicId}`}
                     />
